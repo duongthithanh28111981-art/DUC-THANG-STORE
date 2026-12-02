@@ -11,7 +11,7 @@ object Booster {
         val before = freeRamPercent(am)
         am.killBackgroundProcesses("com.dts.freefireth")
         am.killBackgroundProcesses("com.dts.freefiremax")
-        am.killBackgroundProcesses("com.garena.game.kgvn")
+        am.killBackgroundProcesses("com.garena.ffvn")
         return freeRamPercent(am) - before
     }
 
