@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DUC-THANG-STORE"
-include ':app'
+include(":app")
