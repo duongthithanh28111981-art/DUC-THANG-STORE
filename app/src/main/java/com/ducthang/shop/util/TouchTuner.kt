@@ -2,24 +2,36 @@ package com.ducthang.shop.util
 
 import android.app.Activity
 import android.content.Context
-import android.view.View
+import android.os.Build
 import android.view.ViewConfiguration
+import java.lang.reflect.Field
 
 object TouchTuner {
 
     fun applyDrag60(scale: Float = 0.6f): Boolean {
-        // Không thay đổi thiết lập hệ thống hoặc game khác.
-        return scale in 0.1f..1.0f
+        return try {
+            val cls = ViewConfiguration::class.java
+            val f: Field = cls.getDeclaredField("sTouchSlop")
+            f.isAccessible = true
+            val original = f.getInt(null)
+            f.setInt(null, (original * scale).toInt().coerceAtLeast(1))
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     fun applySmooth50(activity: Activity): Boolean {
         return try {
-            activity.window.decorView.setLayerType(
-                View.LAYER_TYPE_HARDWARE,
-                null
-            )
+            val v = activity.window.decorView
+            v.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                v.filterTouchesWhenObscured = false
+            }
+
             true
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             false
         }
     }
@@ -30,9 +42,10 @@ object TouchTuner {
 
     fun applyCenter(context: Context): Boolean {
         return try {
-            val density = context.resources.displayMetrics.density
-            density > 0f
-        } catch (_: Exception) {
+            val metrics = context.resources.displayMetrics
+            metrics.density
+            true
+        } catch (_: Throwable) {
             false
         }
     }
