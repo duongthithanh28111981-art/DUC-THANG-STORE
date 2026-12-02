@@ -64,6 +64,7 @@ fun HomeScreen() {
     var touchName by remember { mutableStateOf(prefs.touchName) }
 
     fun applyAll() {
+
         if (drag60) {
             TouchTuner.applyDrag60(0.6f)
         }
@@ -87,9 +88,11 @@ fun HomeScreen() {
 
     Scaffold(
         containerColor = OffWhite,
+
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
         },
+
         topBar = {
             TopAppBar(
                 title = {
@@ -107,11 +110,13 @@ fun HomeScreen() {
                         )
                     }
                 },
+
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = RedPrimary
                 )
             )
         }
+
     ) { padding ->
 
         Column(
@@ -120,6 +125,7 @@ fun HomeScreen() {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
+
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
@@ -130,31 +136,34 @@ fun HomeScreen() {
             )
 
             SwitchRow(
-                "Tối ưu Touch",
-                "Giảm độ trễ chạm",
-                touchOpt
-            ) {
-                touchOpt = it
-                prefs.touchOpt = it
-            }
+                title = "Tối ưu Touch",
+                subtitle = "Giảm độ trễ chạm",
+                checked = touchOpt,
+                onCheckedChange = {
+                    touchOpt = it
+                    prefs.touchOpt = it
+                }
+            )
 
             SwitchRow(
-                "Tối ưu nhạy màn",
-                "Tối ưu thao tác cảm ứng",
-                sensitiveOpt
-            ) {
-                sensitiveOpt = it
-                prefs.sensitiveOpt = it
-            }
+                title = "Tối ưu nhạy màn",
+                subtitle = "Tối ưu thao tác cảm ứng",
+                checked = sensitiveOpt,
+                onCheckedChange = {
+                    sensitiveOpt = it
+                    prefs.sensitiveOpt = it
+                }
+            )
 
             SwitchRow(
-                "Căn giữa cảm ứng",
-                "Hiệu chỉnh offset màn hình",
-                touchCenter
-            ) {
-                touchCenter = it
-                prefs.touchCenter = it
-            }
+                title = "Căn giữa cảm ứng",
+                subtitle = "Hiệu chỉnh offset màn hình",
+                checked = touchCenter,
+                onCheckedChange = {
+                    touchCenter = it
+                    prefs.touchCenter = it
+                }
+            )
 
             Spacer(Modifier.height(8.dp))
 
@@ -165,31 +174,34 @@ fun HomeScreen() {
             )
 
             SwitchRow(
-                "Smooth Screen",
-                "Tùy chọn hiển thị giao diện",
-                smoothScreen
-            ) {
-                smoothScreen = it
-                prefs.smoothScreen = it
-            }
+                title = "Smooth Screen",
+                subtitle = "Tùy chọn hiển thị giao diện",
+                checked = smoothScreen,
+                onCheckedChange = {
+                    smoothScreen = it
+                    prefs.smoothScreen = it
+                }
+            )
 
             SwitchRow(
-                "Smooth 50%",
-                "Tùy chọn tinh chỉnh cảm ứng",
-                smooth50
-            ) {
-                smooth50 = it
-                prefs.smooth50 = it
-            }
+                title = "Smooth 50%",
+                subtitle = "Tùy chọn tinh chỉnh cảm ứng",
+                checked = smooth50,
+                onCheckedChange = {
+                    smooth50 = it
+                    prefs.smooth50 = it
+                }
+            )
 
             SwitchRow(
-                "Touch Stabilizer",
-                "Tùy chọn ổn định thao tác chạm",
-                stabilizer
-            ) {
-                stabilizer = it
-                prefs.touchStabilizer = it
-            }
+                title = "Touch Stabilizer",
+                subtitle = "Tùy chọn ổn định thao tác chạm",
+                checked = stabilizer,
+                onCheckedChange = {
+                    stabilizer = it
+                    prefs.touchStabilizer = it
+                }
+            )
 
             Spacer(Modifier.height(8.dp))
 
@@ -200,13 +212,14 @@ fun HomeScreen() {
             )
 
             SwitchRow(
-                "Drag 60%",
-                "Tùy chọn touch slop",
-                drag60
-            ) {
-                drag60 = it
-                prefs.drag60 = it
-            }
+                title = "Drag 60%",
+                subtitle = "Tùy chọn touch slop",
+                checked = drag60,
+                onCheckedChange = {
+                    drag60 = it
+                    prefs.drag60 = it
+                }
+            )
 
             Spacer(Modifier.height(8.dp))
 
@@ -230,18 +243,24 @@ fun HomeScreen() {
                         "Free Fire",
                         "Free Fire Max"
                     ),
-                    selected = selectedGame
-                ) {
-                    selectedGame = it
-                    prefs.selectedGame = it
-                }
+
+                    selected = selectedGame,
+
+                    onSelect = {
+                        selectedGame = it
+                        prefs.selectedGame = it
+                    }
+                )
 
                 Spacer(Modifier.height(12.dp))
 
-                NameInput(touchName) {
-                    touchName = it
-                    prefs.touchName = it
-                }
+                NameInput(
+                    value = touchName,
+                    onValueChange = {
+                        touchName = it
+                        prefs.touchName = it
+                    }
+                )
             }
 
             Spacer(Modifier.height(16.dp))
@@ -252,37 +271,51 @@ fun HomeScreen() {
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
 
-                RoundButton("⚡") {
-                    val freed = Booster.killBackground(context)
+                // Nút tối ưu RAM
+                RoundButton(
+                    label = "⚡",
+                    onClick = {
+                        val freed = Booster.killBackground(context)
 
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            if (freed > 0) {
-                                "Đã giải phóng thêm $freed% RAM"
-                            } else {
-                                "RAM đã ở mức tối ưu"
-                            }
-                        )
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (freed > 0) {
+                                    "Đã giải phóng thêm $freed% RAM"
+                                } else {
+                                    "RAM đã ở mức tối ưu"
+                                }
+                            )
+                        }
                     }
-                }
+                )
 
-                RoundButton("✔") {
-                    applyAll()
+                // Nút áp dụng
+                RoundButton(
+                    label = "✔",
+                    onClick = {
+                        applyAll()
 
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            "Đã lưu cài đặt cho $selectedGame"
-                        )
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                "Đã lưu cài đặt cho $selectedGame"
+                            )
+                        }
                     }
-                }
+                )
             }
 
             Text(
                 text = "Các tùy chọn chỉ tác động trong phạm vi ứng dụng cho phép. Không thể trực tiếp thay đổi phần cứng cảm ứng hoặc can thiệp tiến trình game khác.",
+
                 style = MaterialTheme.typography.labelSmall,
+
                 color = Color(0xFF888888),
+
                 modifier = Modifier
-                    .padding(top = 16.dp, bottom = 32.dp)
+                    .padding(
+                        top = 16.dp,
+                        bottom = 32.dp
+                    )
                     .align(Alignment.CenterHorizontally)
             )
         }
