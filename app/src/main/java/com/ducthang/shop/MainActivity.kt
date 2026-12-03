@@ -16,13 +16,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ducthang.shop.data.Prefs
 import com.ducthang.shop.ui.components.*
 import com.ducthang.shop.ui.theme.*
 import com.ducthang.shop.util.Booster
 import com.ducthang.shop.util.TouchTuner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : ComponentActivity() {
 
@@ -35,12 +41,214 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = OffWhite
                 ) {
-                    HomeScreen()
+                    KeyGate {
+                        HomeScreen()
+                    }
                 }
             }
         }
     }
 }
+
+// ================= KEY SYSTEM =================
+
+@Composable
+fun KeyGate(
+    content: @Composable () -> Unit
+) {
+    var unlocked by remember { mutableStateOf(false) }
+
+    var key by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    val scope = rememberCoroutineScope()
+
+    if (unlocked) {
+        content()
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(OffWhite)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+
+            Text(
+                text = "DUC THANG SHOP",
+                fontWeight = FontWeight.Bold,
+                color = RedPrimary,
+                style = MaterialTheme.typography.headlineMedium
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = "KEY AUTHENTICATION",
+                color = Color.Gray
+            )
+
+            Spacer(Modifier.height(28.dp))
+
+            OutlinedTextField(
+                value = key,
+                onValueChange = { key = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nhập Key của bạn") },
+                singleLine = true,
+                enabled = !loading
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            Button(
+                onClick = {
+                    if (key.isBlank()) {
+                        message = "Vui lòng nhập Key!"
+                        return@Button
+                    }
+
+                    loading = true
+                    message = ""
+
+                    scope.launch {
+                        val result = validateKey(key.trim())
+
+                        loading = false
+
+                        if (result.first) {
+                            unlocked = true
+                        } else {
+                            message = result.second
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = RedPrimary
+                ),
+                enabled = !loading
+            ) {
+                Text(
+                    if (loading) "ĐANG KIỂM TRA..."
+                    else "XÁC NHẬN KEY"
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = message,
+                color = Color.Red,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                text = "DUC THANG SHOP • KEY SYSTEM",
+                color = Color.Gray,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
+}
+
+// ================= SERVER VALIDATION =================
+
+suspend fun validateKey(key: String): Pair<Boolean, String> {
+
+    return withContext(Dispatchers.IO) {
+
+        var connection: HttpURLConnection? = null
+
+        try {
+            connection = URL(
+                "https://duc-thang-key-server1.onrender.com/validate"
+            ).openConnection() as HttpURLConnection
+
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 15000
+            connection.doOutput = true
+
+            connection.setRequestProperty(
+                "Content-Type",
+                "application/json"
+            )
+
+            val body = JSONObject()
+                .put("key", key)
+                .toString()
+
+            connection.outputStream.use {
+                it.write(body.toByteArray(Charsets.UTF_8))
+            }
+
+            val code = connection.responseCode
+
+            val stream = if (code in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+
+            val response = stream?.bufferedReader()?.use {
+                it.readText()
+            } ?: ""
+
+            if (response.isBlank()) {
+                return@withContext Pair(
+                    false,
+                    "Server không trả về dữ liệu."
+                )
+            }
+
+            val json = JSONObject(response)
+
+            val valid =
+                json.optBoolean("valid", false) ||
+                json.optBoolean("success", false) ||
+                json.optBoolean("ok", false)
+
+            val status = json.optString("status")
+                .lowercase()
+
+            val accepted = code in 200..299 && (
+                valid ||
+                status == "valid" ||
+                status == "active" ||
+                status == "success"
+            )
+
+            val errorMessage = json.optString(
+                "message",
+                "Key không hợp lệ hoặc đã hết hạn."
+            )
+
+            Pair(
+                accepted,
+                if (accepted) "Key hợp lệ" else errorMessage
+            )
+
+        } catch (e: Exception) {
+
+            Pair(
+                false,
+                "Không thể kết nối server. Hãy thử lại!"
+            )
+
+        } finally {
+            connection?.disconnect()
+        }
+    }
+}
+
+// ================= MAIN HOME SCREEN =================
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,7 +479,6 @@ fun HomeScreen() {
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
 
-                // Nút tối ưu RAM
                 RoundButton(
                     label = "⚡",
                     onClick = {
@@ -289,7 +496,6 @@ fun HomeScreen() {
                     }
                 )
 
-                // Nút áp dụng
                 RoundButton(
                     label = "✔",
                     onClick = {
