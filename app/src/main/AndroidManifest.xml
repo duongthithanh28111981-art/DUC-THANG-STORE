@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Quyền kết nối Internet để xác thực Key -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Quyền quản lý ứng dụng nền -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <uses-permission
